@@ -1,0 +1,314 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  nameGu        String?
+  category      String?
+  description   String?
+  price         Decimal? @db.Decimal(12, 2)
+  costPrice     Decimal? @db.Decimal(12, 2)
+  imageUrl      String?
+  imagePublicId String?
+  variants      Json?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, createdAt(sort: Desc)])
+  @@index([category])
+}
+
+model CategoryOrder {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  nameGu        String?
+  filterGroup   String?
+  filterGroupGu String?
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  nameGu    String?
+  phone     String   @unique
+  address   String?
+  addressGu String?
+  gstNumber         String?
+  notes             String?
+  portalEnabled     Boolean   @default(false)
+  portalPinHash     String?
+  portalPinPlain    String?
+  portalShareToken  String?   @unique
+  portalPinVersion  Int       @default(1)
+  portalPinAttempts Int       @default(0)
+  portalLockedUntil DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt DateTime @updatedAt
+
+  bills           Bill[]
+  payments        Payment[]             @relation("CustomerPayments")
+  transactions    CustomerTransaction[]
+  pendingChallans PendingChallan[]
+  portalRequests  CustomerPortalRequest[]
+}
+
+model CustomerPortalRequest {
+  id          String   @id @default(uuid())
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId  String
+  requestType String   // 'UPDATE_PIN' | 'GET_LINK' | 'ENABLE_ACCESS'
+  phone       String
+  note        String?
+  status      String   @default("PENDING") // 'PENDING' | 'RESOLVED'
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model Bill {
+  id              String     @id @default(uuid())
+  customer        Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerId      String?
+  billNumber      String     @unique
+  billDate        DateTime
+  totalAmount     Decimal    @db.Decimal(12, 2)
+  subtotal        Decimal?   @db.Decimal(12, 2)
+  previousBalance Decimal?   @db.Decimal(12, 2)
+  paymentReceived Decimal?   @db.Decimal(12, 2)
+  finalBalance    Decimal?   @db.Decimal(12, 2)
+  paymentMethod   String?
+  settledAmount   Decimal?   @db.Decimal(12, 2)
+  settledAt       DateTime?
+  status          BillStatus @default(PENDING)
+  isActive        Boolean    @default(true)
+  notes           String?
+  attachmentUrl   String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime?  @updatedAt
+
+  items        BillItem[]
+  payments     Payment[]
+  transactions CustomerTransaction[]
+
+  @@index([customerId, billDate(sort: Desc)])
+  @@index([isActive])
+}
+
+model BillItem {
+  id                 String    @id @default(uuid())
+  bill               Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  billId             String
+  productId          String?
+  productName        String
+  variantName        String?
+  quantity           Int
+  unitPrice          Decimal   @db.Decimal(12, 2)
+  costPrice          Decimal?  @db.Decimal(12, 2)
+  totalPrice         Decimal   @db.Decimal(12, 2)
+  isPreviousPurchase Boolean   @default(false)
+  sourceDate         DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([billId])
+}
+
+model PendingChallan {
+  id         String               @id @default(uuid())
+  customer   Customer             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String
+  notes      String?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  items      PendingChallanItem[]
+
+  @@index([customerId, createdAt(sort: Desc)])
+}
+
+model PendingChallanItem {
+  id              String         @id @default(uuid())
+  challan         PendingChallan @relation(fields: [challanId], references: [id], onDelete: Cascade)
+  challanId       String
+  productId       String?
+  productName     String
+  productNameGu   String?
+  variantName     String?
+  variantNameGu   String?
+  pcs             String?
+  mrp             String?
+  quantity        Int
+  unitPrice       Decimal        @db.Decimal(12, 2)
+  totalPrice      Decimal        @db.Decimal(12, 2)
+  isPriceExcluded Boolean        @default(false)
+  addedAt         DateTime       @default(now())
+
+  @@index([challanId])
+}
+
+model Payment {
+  id            String    @id @default(uuid())
+  customer      Customer  @relation("CustomerPayments", fields: [customerId], references: [id])
+  customerId    String
+  bill          Bill      @relation(fields: [billId], references: [id])
+  billId        String
+  amount        Decimal   @db.Decimal(12, 2)
+  paymentMethod String?
+  paymentDate   DateTime  @default(now())
+  notes         String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime? @updatedAt
+
+  transactions CustomerTransaction[]
+
+  @@index([customerId, paymentDate(sort: Desc)])
+  @@index([isActive])
+}
+
+model CustomerTransaction {
+  id              String          @id @default(uuid())
+  customer        Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId      String
+  bill            Bill?           @relation(fields: [billId], references: [id], onDelete: SetNull)
+  billId          String?
+  payment         Payment?        @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  paymentId       String?
+  type            TransactionType
+  referenceNumber String?
+  amount          Decimal         @db.Decimal(12, 2)
+  previousBalance Decimal         @db.Decimal(12, 2)
+  newBalance      Decimal         @db.Decimal(12, 2)
+  paymentMethod   String?
+  notes           String?
+  createdAt       DateTime        @default(now())
+
+  @@index([customerId, createdAt(sort: Desc)])
+}
+
+enum TransactionType {
+  BILL
+  PAYMENT
+  ADVANCE
+  CREDIT_ADJUSTMENT
+  DUE_ADJUSTMENT
+}
+
+enum BillStatus {
+  PENDING
+  PARTIAL
+  PAID
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userEmail String?
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+}
+
+model Owner {
+  id                String                 @id @default(uuid())
+  username          String                 @unique
+  email             String?                @unique
+  password          String
+  phone             String?                @unique
+  image             String?
+  isPrimary              Boolean                @default(false)
+  isActive               Boolean                @default(true)
+  monthlyReportEnabled   Boolean                @default(false)
+  monthlyReportLang      String                 @default("en")
+  lastMonthlyReportMonth String?
+  passwordUpdatedAt      DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  resetRequests     PasswordResetRequest[]
+}
+
+model PasswordResetRequest {
+  id         String    @id @default(uuid())
+  ownerId    String
+  owner      Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  channel    String    // 'EMAIL_OTP' | 'PRIMARY_APPROVAL'
+  codeHash   String?
+  status     String    @default("PENDING") // 'PENDING' | 'APPROVED' | 'USED' | 'CANCELLED'
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  approvedBy String?
+  approvedAt DateTime?
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([ownerId, status])
+  @@index([expiresAt])
+}
+
+model GoogleSheet {
+  id        String   @id @default(uuid())
+  name      String
+  url       String
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt(sort: Desc)])
+}
+
+model CashbookEntry {
+  id            String   @id @default(uuid())
+  entryType     String   // 'IN' | 'OUT'
+  category      String   // 'Stock Purchase' | 'Supplier Payment' | 'Transport' | 'Labour' | 'Shop Expense' | 'Other Income' | 'Other'
+  amount        Decimal  @db.Decimal(12, 2)
+  paymentMethod String   @default("CASH")
+  partyName     String?
+  notes         String?
+  attachmentUrl String?
+  entryDate     DateTime @default(now())
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, entryDate(sort: Desc)])
+  @@index([entryType, entryDate(sort: Desc)])
+}
+
+model ShopSettings {
+  id              String   @id @default("default")
+  shopNameEn      String   @default("General Shop")
+  shopNameGu      String   @default("જનરલ શોપ")
+  shortNameEn     String   @default("Shop")
+  shortNameGu     String   @default("શોપ")
+  billPrefix      String   @default("BILL")
+  taglineEn       String?
+  taglineGu       String?
+  ownerNameEn     String?
+  ownerNameGu     String?
+  phone           String?
+  whatsapp        String?
+  email           String?
+  addressEn       String?
+  addressGu       String?
+  city            String?
+  state           String?
+  country         String   @default("IN")
+  mapLink         String?
+  mapEmbedUrl     String?
+  gstNumber       String?
+  logoUrl         String?
+  invoiceFooterEn String?
+  invoiceFooterGu String?
+  isConfigured    Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
