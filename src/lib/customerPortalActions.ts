@@ -220,14 +220,49 @@ export async function customerPortalLoginAction(rawPhone: string, rawPin: string
   if (digits.length < 10) {
     return { success: false as const, error: 'Enter a valid 10-digit mobile number.' };
   }
-  if (isDummyMode()) {
-    return { success: true as const, alreadySent: false };
-  }
-  if (!process.env.DATABASE_URL?.trim()) {
-    return { success: false as const, error: 'Database is not configured yet.' };
-  }
   if (!/^\d{4}$/.test(pin)) {
     return { success: false as const, error: 'Enter your 4-digit secret code.' };
+  }
+  if (isDummyMode()) {
+    const store = getDummyStore();
+    const cust = store.customers.find(
+      (c) => c.phone.replace(/\D/g, '').slice(-10) === digits
+    );
+    if (!cust) {
+      return { success: false as const, error: 'Invalid mobile number or secret code.' };
+    }
+    if (!cust.portalEnabled || !cust.portalPinPlain) {
+      return {
+        success: false as const,
+        error: 'Portal access is not enabled for this mobile number. Contact the shop owner.',
+      };
+    }
+    if (cust.portalPinPlain !== pin) {
+      return { success: false as const, error: 'Invalid secret code.' };
+    }
+
+    const pinVersion = Number(
+      (cust as unknown as { portalPinVersion?: number }).portalPinVersion ?? 1
+    );
+    const token = createCustomerPortalToken(cust.id, pinVersion);
+    const cookieStore = await cookies();
+    cookieStore.set(CUSTOMER_PORTAL_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 14 * 24 * 60 * 60,
+    });
+    cookieStore.set(CUSTOMER_PORTAL_HINT_COOKIE, '1', {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 14 * 24 * 60 * 60,
+    });
+
+    revalidatePath('/my-bills');
+    return { success: true as const };
   }
   if (!process.env.DATABASE_URL?.trim()) {
     return { success: false as const, error: 'Database is not configured yet.' };

@@ -164,6 +164,26 @@ export async function getCustomerByShareToken(token: string): Promise<{
   const clean = token.trim();
   if (!clean || clean.length < 10) return null;
 
+  if (isDummyMode()) {
+    const cust = getDummyStore().customers.find((c) => c.portalShareToken === clean);
+    if (!cust) return null;
+    return {
+      customer: {
+        id: cust.id,
+        name: cust.name,
+        nameGu: cust.nameGu,
+        phone: cust.phone,
+        address: cust.address,
+        addressGu: cust.addressGu,
+        gstNumber: cust.gstNumber,
+      },
+      portalEnabled: Boolean(cust.portalEnabled),
+    };
+  }
+  if (!process.env.DATABASE_URL?.trim()) {
+    return null;
+  }
+
   const rows = await prisma.$queryRaw<
     Array<AuthenticatedPortalCustomerData & { portalEnabled: boolean }>
   >`
@@ -211,6 +231,33 @@ export async function getPortalSessionWithReason(): Promise<{
 
   const parsed = verifyCustomerPortalToken(token);
   if (!parsed) return { customer: null, invalidReason: null };
+
+  if (isDummyMode()) {
+    const cust = getDummyStore().customers.find((c) => c.id === parsed.customerId);
+    if (!cust) return { customer: null, invalidReason: null };
+    const profile: AuthenticatedPortalCustomerData = {
+      id: cust.id,
+      name: cust.name,
+      nameGu: cust.nameGu,
+      phone: cust.phone,
+      address: cust.address,
+      addressGu: cust.addressGu,
+      gstNumber: cust.gstNumber,
+    };
+    if (!cust.portalEnabled || !cust.portalPinPlain) {
+      return { customer: profile, invalidReason: 'DISABLED' };
+    }
+    const pinVersion = Number(
+      (cust as unknown as { portalPinVersion?: number }).portalPinVersion ?? 1
+    );
+    if (pinVersion !== parsed.pinVersion) {
+      return { customer: profile, invalidReason: 'CODE_CHANGED' };
+    }
+    return { customer: profile, invalidReason: null };
+  }
+  if (!process.env.DATABASE_URL?.trim()) {
+    return { customer: null, invalidReason: null };
+  }
 
   if (hasPrismaField('Customer', 'portalEnabled')) {
     const c = await prisma.customer.findUnique({

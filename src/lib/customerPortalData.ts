@@ -10,6 +10,7 @@ import { getInvoiceBillIdsCached } from '@/lib/invoiceLogCache';
 import type { AuthenticatedPortalCustomerData } from '@/lib/customerPortalAuth';
 import type { CustomerPortalSessionData } from '@/components/public/CustomerPortalClient';
 import { formatInvoiceNumber } from '@/lib/utils';
+import { getDummyStore, isDummyMode } from '@/lib/devDummyStore';
 
 const IST_DATETIME_FORMATTER = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
@@ -32,6 +33,113 @@ function formatISTDateTime(date: Date): string {
 export async function buildCustomerPortalSessionData(
   customer: AuthenticatedPortalCustomerData
 ): Promise<CustomerPortalSessionData> {
+  if (isDummyMode()) {
+    const store = getDummyStore();
+    const dummyCust = store.customers.find((c) => c.id === customer.id);
+    const custBills = store.bills
+      .filter((b) => b.customer.id === customer.id && b.isActive)
+      .sort((a, b) => new Date(b.billDate).getTime() - new Date(a.billDate).getTime());
+
+    const mappedBills = custBills.map((b) => ({
+      id: b.id,
+      isInvoice: b.isInvoice,
+      billNumber: b.billNumber,
+      billDateIso: b.billDate,
+      billDateIST: formatISTDateTime(new Date(b.billDate)),
+      subtotal: b.subtotal,
+      previousBalance: b.previousBalance,
+      totalAmount: b.totalAmount,
+      directSettled: b.settledAmount,
+      paymentReceived: b.paymentReceived,
+      finalBalance: b.finalBalance,
+      settledAtIso: b.settledAt,
+      notes: b.notes,
+      attachmentUrl: b.attachmentUrl,
+      status: b.status,
+      paymentMethod: b.paymentMethod,
+      items: b.items.map((it) => ({
+        id: it.id,
+        productName: it.productName,
+        productNameGu: it.productNameGu,
+        variantName: it.variantName,
+        variantNameGu: it.variantNameGu,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice,
+        totalPrice: it.totalPrice,
+      })),
+    }));
+
+    const payments = custBills
+      .filter((b) => b.paymentReceived > 0)
+      .map((b) => ({
+        id: `dummy-pay-${b.id}`,
+        amount: b.paymentReceived,
+        paymentDateIso: b.billDate,
+        paymentDateIST: formatISTDateTime(new Date(b.billDate)),
+        paymentMethod: b.paymentMethod,
+        notes: `Payment on ${b.billNumber}`,
+      }));
+
+    const transactions = custBills.flatMap((b) => {
+      const billTx = {
+        id: `dummy-tx-bill-${b.id}`,
+        dateTimeIST: formatISTDateTime(new Date(b.billDate)),
+        type: 'BILL',
+        referenceNumber: b.billNumber,
+        amount: b.totalAmount,
+        previousBalance: b.previousBalance,
+        newBalance: b.previousBalance + b.totalAmount,
+        paymentMethod: b.paymentMethod,
+        notes: b.notes || '',
+        billId: b.id,
+      };
+      if (b.paymentReceived > 0) {
+        const payTx = {
+          id: `dummy-tx-pay-${b.id}`,
+          dateTimeIST: formatISTDateTime(new Date(b.billDate)),
+          type: 'PAYMENT',
+          referenceNumber: b.billNumber,
+          amount: b.paymentReceived,
+          previousBalance: b.previousBalance + b.totalAmount,
+          newBalance: b.finalBalance,
+          paymentMethod: b.paymentMethod,
+          notes: `Payment received (${b.paymentMethod})`,
+          billId: b.id,
+        };
+        return [payTx, billTx];
+      }
+      return [billTx];
+    });
+
+    const totalBilled = dummyCust?.totalBilled ?? custBills.reduce((s, b) => s + b.totalAmount, 0);
+    const totalPaid = dummyCust?.totalPaid ?? custBills.reduce((s, b) => s + b.paymentReceived, 0);
+    const totalDue = dummyCust?.totalDue ?? Math.max(0, totalBilled - totalPaid);
+    const totalCredit = dummyCust?.totalJama ?? Math.max(0, totalPaid - totalBilled);
+    const pendingBillsCount =
+      dummyCust?.pendingBillsCount ?? custBills.filter((b) => b.status !== 'PAID').length;
+
+    return {
+      customer: {
+        id: customer.id,
+        name: customer.name,
+        nameGu: customer.nameGu,
+        phone: customer.phone,
+        address: customer.address,
+        addressGu: customer.addressGu,
+        gstNumber: customer.gstNumber,
+      },
+      totals: {
+        totalBilled,
+        totalPaid,
+        totalDue,
+        totalCredit,
+        pendingBillsCount,
+      },
+      bills: mappedBills,
+      payments,
+      transactions,
+    };
+  }
   if (!process.env.DATABASE_URL?.trim()) {
     return {
       customer: {

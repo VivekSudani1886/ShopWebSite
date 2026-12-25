@@ -38,11 +38,16 @@ export default async function OwnerCustomersPage() {
 
   const enrichedCustomers = customers.map((c) => {
     const p = portalMap.get(c.id);
+    const dummyPortal = c as typeof c & {
+      portalEnabled?: boolean;
+      portalPinPlain?: string | null;
+      portalShareToken?: string | null;
+    };
     return {
       ...c,
-      portalEnabled: p?.portalEnabled ?? false,
-      portalPinPlain: p?.portalPinPlain ?? null,
-      portalShareToken: p?.portalShareToken ?? null,
+      portalEnabled: p?.portalEnabled ?? dummyPortal.portalEnabled ?? false,
+      portalPinPlain: p?.portalPinPlain ?? dummyPortal.portalPinPlain ?? null,
+      portalShareToken: p?.portalShareToken ?? dummyPortal.portalShareToken ?? null,
     };
   });
 

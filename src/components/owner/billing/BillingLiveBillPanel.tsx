@@ -352,6 +352,7 @@ export default function BillingLiveBillPanel({
 
   const currentBillAmount = subtotal;
   const previousBalance = activeProfile ? activeProfile.currentBalance : 0;
+  const totalPayable = Math.max(0, previousBalance + currentBillAmount);
   const numPaid = parseFloat(paymentReceived) || 0;
 
   // Formula: Final Balance = Previous Balance + Current Bill Amount - Payment Received
@@ -1187,15 +1188,15 @@ export default function BillingLiveBillPanel({
           <button
             type="button"
             onClick={() => {
-              setPaymentReceived(String(currentBillAmount));
-              if (currentBillAmount > 0 && paymentMethod === 'PENDING') {
+              setPaymentReceived(String(totalPayable));
+              if (totalPayable > 0 && paymentMethod === 'PENDING') {
                 setPaymentMethod('CASH');
-              } else if (currentBillAmount <= 0) {
+              } else if (totalPayable <= 0) {
                 setPaymentMethod('PENDING');
               }
             }}
-            title={isGu ? `પૂરું (₹${currentBillAmount})` : `Full (₹${currentBillAmount})`}
-            className={`px-2 py-1 rounded-lg text-[10.5px] font-extrabold border transition-all cursor-pointer shrink-0 whitespace-nowrap ${paymentMethod !== 'PENDING' && Number(paymentReceived) === currentBillAmount && currentBillAmount > 0
+            title={isGu ? `પૂરું (₹${totalPayable})` : `Full (₹${totalPayable})`}
+            className={`px-2 py-1 rounded-lg text-[10.5px] font-extrabold border transition-all cursor-pointer shrink-0 whitespace-nowrap ${paymentMethod !== 'PENDING' && Number(paymentReceived) === totalPayable && totalPayable > 0
               ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
               : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-300'
               }`}

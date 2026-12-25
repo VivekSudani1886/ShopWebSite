@@ -19,6 +19,7 @@ import {
   X,
   ChevronRight,
   FileSpreadsheet,
+  BarChart3,
   Pin,
   PinOff,
   Plus,
@@ -243,7 +244,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
       nameGu: 'રિપોર્ટ્સ',
       description: 'Customer-wise bills & dues',
       href: '/owner/reports',
-      icon: FileSpreadsheet,
+      icon: BarChart3,
       isActive: pathname.startsWith('/owner/reports'),
     },
     {
@@ -319,7 +320,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
       {/* =========================================================================
           1. MOBILE TOP HEADER (< lg)
           ========================================================================= */}
-      <header className="sticky top-0 z-40 h-14 bg-white/98 backdrop-blur-md border-b border-slate-200 shadow-2xs lg:hidden">
+      <header className="sticky top-0 z-40 h-14 bg-white/98 backdrop-blur-md border-b border-slate-200 shadow-2xs lg:hidden print:hidden">
         <div className="max-w-7xl mx-auto h-full px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
 
           {/* Brand Logo & Portal Identity (Never truncated on mobile) */}
@@ -550,7 +551,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
       <aside
         data-tour="sidebar"
         onMouseLeave={() => setIsHovered(false)}
-        className={`hidden lg:flex fixed inset-y-0 left-0 z-50 bg-white text-slate-900 border-r border-slate-200/90 flex-col transition-all duration-300 ease-in-out select-none ${isExpanded
+        className={`hidden lg:flex print:hidden fixed inset-y-0 left-0 z-50 bg-white text-slate-900 border-r border-slate-200/90 flex-col transition-all duration-300 ease-in-out select-none ${isExpanded
           ? 'w-64 shadow-xl ring-1 ring-slate-200/60'
           : 'w-20 shadow-2xs'
           }`}
@@ -643,6 +644,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
                 <div key={link.name} className="relative group flex justify-center">
                   <Link
                     href={link.href}
+                    prefetch={link.isExternal ? undefined : true}
                     target={link.isExternal ? '_blank' : undefined}
                     rel={link.isExternal ? 'noopener noreferrer' : undefined}
                     onClick={(e) => handleDesktopSidebarClick(e, link)}
@@ -673,6 +675,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
               <Link
                 key={link.name}
                 href={link.href}
+                prefetch={link.isExternal ? undefined : true}
                 target={link.isExternal ? '_blank' : undefined}
                 rel={link.isExternal ? 'noopener noreferrer' : undefined}
                 onClick={(e) => handleDesktopSidebarClick(e, link)}
@@ -751,11 +754,11 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
              - Mobile: pl-0
           ========================================================================= */}
       <div
-        className={`flex-1 flex flex-col transition-all duration-300 ease-in-out ${isPinned ? 'lg:pl-64' : 'lg:pl-20'
+        className={`flex-1 flex flex-col transition-all duration-300 ease-in-out print:pl-0 ${isPinned ? 'lg:pl-64' : 'lg:pl-20'
           }`}
       >
         {/* Desktop Top Header (Sticky top-0, h-16, clean breadcrumbs + Public Store + Language + Profile + LOGOUT BUTTON) */}
-        <header className="hidden lg:flex sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-6 sm:px-8 items-center justify-between shadow-2xs">
+        <header className="hidden lg:flex print:hidden sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-6 sm:px-8 items-center justify-between shadow-2xs">
 
           {/* Clickable Breadcrumbs: Owner / Section */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-sans leading-[1.5]">
@@ -847,7 +850,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
         </header>
 
         {/* Page Content Body (Extra bottom padding on mobile for fixed bottom bar) */}
-        <main data-owner-main className="flex-1 max-w-full overflow-x-clip lg:overflow-x-visible pb-20 lg:pb-0 relative">
+        <main data-owner-main className="flex-1 max-w-full overflow-x-clip lg:overflow-x-visible pb-20 lg:pb-0 print:pb-0 relative">
           <div className="px-3 sm:px-5 lg:px-6 pt-2 pb-4 max-w-[1640px] mx-auto w-full">
             {children}
           </div>
@@ -865,7 +868,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
           - 5 Items: Dashboard, Customers, Add (+), Sheets, Menu
           ========================================================================= */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] font-sans pb-[max(0.35rem,env(safe-area-inset-bottom))]"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden print:hidden bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] font-sans pb-[max(0.35rem,env(safe-area-inset-bottom))]"
         role="navigation"
         aria-label="Owner Mobile Navigation"
       >
