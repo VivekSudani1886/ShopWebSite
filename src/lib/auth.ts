@@ -9,10 +9,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 
 export async function isDevPreviewAuthEnabled(): Promise<boolean> {
-  return (
-    process.env.NODE_ENV !== 'production' &&
-    !process.env.DATABASE_URL?.trim()
-  );
+  return !process.env.DATABASE_URL?.trim();
 }
 
 export async function logout() {

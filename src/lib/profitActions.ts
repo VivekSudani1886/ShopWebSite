@@ -336,29 +336,67 @@ export async function getProfitPerBillAction(filter?: {
     }
   }
 
-  const [bills, products] = await Promise.all([
-    prisma.bill.findMany({
-      where: whereClause,
-      include: {
-        customer: {
-          select: { name: true, phone: true },
-        },
-        items: {
-          orderBy: { createdAt: 'asc' },
+  const bills = await prisma.bill.findMany({
+    where: whereClause,
+    select: {
+      id: true,
+      billNumber: true,
+      billDate: true,
+      status: true,
+      customer: {
+        select: { name: true, phone: true },
+      },
+      items: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          productId: true,
+          productName: true,
+          variantName: true,
+          quantity: true,
+          unitPrice: true,
+          totalPrice: true,
+          costPrice: true,
         },
       },
-      orderBy: { billDate: 'desc' },
-      take: 200,
-    }),
-    prisma.product.findMany({
-      select: { id: true, name: true, costPrice: true, variants: true },
-    }),
-  ]);
+    },
+    orderBy: { billDate: 'desc' },
+    take: 200,
+  });
+
+  // Only fetch products for items that don't have a snapshot costPrice
+  const missingProductIds = new Set<string>();
+  const missingProductNames = new Set<string>();
+  for (const b of bills) {
+    for (const it of b.items) {
+      if (it.costPrice === null || it.costPrice === undefined) {
+        if (it.productId) missingProductIds.add(it.productId);
+        if (it.productName) missingProductNames.add(it.productName.trim());
+      }
+    }
+  }
+
+  const productFilters: Array<Record<string, unknown>> = [];
+  if (missingProductIds.size > 0) {
+    productFilters.push({ id: { in: Array.from(missingProductIds) } });
+  }
+  if (missingProductNames.size > 0) {
+    productFilters.push({ name: { in: Array.from(missingProductNames) } });
+  }
+
+  const products =
+    productFilters.length > 0
+      ? await prisma.product.findMany({
+          where: { OR: productFilters },
+          select: { id: true, name: true, costPrice: true, variants: true },
+        })
+      : [];
 
   const prodById = new Map(products.map((p) => [p.id, p]));
   const prodByName = new Map(
     products.map((p) => [p.name.toLowerCase().trim(), p])
   );
+  const fallbackCostCache = new Map<string, number | null>();
 
   const resolveFallbackCost = (
     productId: string | null,
@@ -366,10 +404,16 @@ export async function getProfitPerBillAction(filter?: {
     variantName: string | null,
     sellRate: number
   ): number | null => {
+    const cacheKey = `${productId ?? ''}|${productName.toLowerCase().trim()}|${variantName ?? ''}|${sellRate}`;
+    if (fallbackCostCache.has(cacheKey)) {
+      return fallbackCostCache.get(cacheKey) ?? null;
+    }
     const prod =
       (productId ? prodById.get(productId) : undefined) ??
       prodByName.get(productName.toLowerCase().trim());
-    return resolveProductOrVariantCostPrice(prod, variantName, sellRate);
+    const resolved = resolveProductOrVariantCostPrice(prod, variantName, sellRate);
+    fallbackCostCache.set(cacheKey, resolved);
+    return resolved;
   };
 
   let totalSales = 0;

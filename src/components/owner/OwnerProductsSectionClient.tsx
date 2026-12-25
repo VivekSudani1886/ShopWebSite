@@ -2,8 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { PackagePlus, Loader2 } from 'lucide-react';
+import { PackagePlus } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import LoadingModal from '@/components/common/LoadingModal';
 import ProductFilters, { DEFAULT_OWNER_MASTER_FILTERS, type OwnerMasterFilters } from '@/components/public/ProductFilters';
 import OwnerProductGrid from '@/components/owner/OwnerProductGrid';
 import ReorderCategoryButton from '@/components/owner/ReorderCategoryButton';
@@ -212,19 +213,7 @@ export default function OwnerProductsSectionClient({
         )}
       </div>
 
-      {isNavigatingToNew && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/30 backdrop-blur-[1px] animate-in fade-in duration-150">
-          <div className="w-56 bg-white/95 rounded-2xl shadow-2xl border border-slate-200/80 p-4 flex flex-col items-center justify-center gap-2.5 animate-in zoom-in-95 duration-150">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-            </div>
-            <div className="text-center px-1">
-              <p className="text-xs font-black text-slate-900">Opening Add Product</p>
-              <p className="text-[10px] text-slate-400 mt-0.5 font-medium">Please wait a moment...</p>
-            </div>
-          </div>
-        </div>
-      )}
+      {isNavigatingToNew && <LoadingModal />}
     </section>
   );
 }

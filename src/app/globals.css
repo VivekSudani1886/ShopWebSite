@@ -153,6 +153,38 @@ html.lang-gu textarea {
   animation: top-progress 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes running-dotted-border {
+  0% {
+    stroke-dashoffset: 180;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -20;
+    opacity: 0;
+  }
+}
+
+.animate-dotted-border {
+  animation: running-dotted-border 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes running-dotted-border-loop {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.animate-dotted-border-loop {
+  animation: running-dotted-border-loop 0.9s linear infinite;
+}
+
 /* Suppress Next.js dev server indicator overlay so it never covers bottom nav */
 nextjs-portal {
   display: none !important;

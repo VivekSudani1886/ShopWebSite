@@ -33,6 +33,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import LogoutButton from '@/components/owner/LogoutButton';
+import LoadingModal from '@/components/common/LoadingModal';
 import LanguageToggle from '@/components/LanguageToggle';
 import OwnerNotificationsBell from '@/components/owner/OwnerNotificationsBell';
 import OwnerGuideModal from '@/components/owner/OwnerGuideModal';
@@ -305,10 +306,6 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
   ];
 
   const activeLink = navLinks.find(link => link.isActive) || navLinks[0];
-  const targetNavigatingLink = navLinks.find(link => link.href === navigatingHref);
-  const targetLabel = targetNavigatingLink
-    ? (lang === 'gu' ? targetNavigatingLink.nameGu : targetNavigatingLink.name)
-    : (navigatingHref === '/owner/products/new' ? (lang === 'gu' ? 'નવી પ્રોડક્ટ' : 'Add Product') : null);
 
   const ownerImage = user.image || null;
   const initial = user.username?.[0]?.toUpperCase() || 'O';
@@ -539,35 +536,6 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
               <LogoutButton />
             </div>
 
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MOBILE-ONLY CENTER LOADING RECTANGLE POPUP OVER RUNNING PAGE (< lg)
-          - Appears when user chooses a page to open from the menu
-          - Small square/rectangle popup in the center portion of the mobile view
-          - Running page stays visible underneath
-          ========================================================================= */}
-      {navigatingHref && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lg:hidden animate-in fade-in duration-150 pointer-events-none">
-          {/* Translucent backdrop so the running page remains clearly visible */}
-          <div
-            className="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px] transition-opacity"
-            aria-hidden="true"
-          />
-
-          {/* Small Square / Rectangle Popup Card */}
-          <div className="relative z-10 flex flex-col items-center justify-center w-36 h-32 bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 text-center animate-in zoom-in-95 duration-150 px-3">
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 mb-2 border border-blue-100/80 shadow-2xs">
-              <Loader2 className="h-6 w-6 animate-spin stroke-[2.5]" />
-            </div>
-            <p className="text-xs font-black text-slate-900 tracking-tight truncate max-w-full">
-              {targetLabel || (lang === 'gu' ? 'લોડ થઈ રહ્યું છે...' : 'Loading...')}
-            </p>
-            <p className="text-[10px] font-bold text-blue-600 mt-0.5">
-              {lang === 'gu' ? 'ઓપન થઈ રહ્યું છે...' : 'Opening...'}
-            </p>
           </div>
         </div>
       )}
@@ -883,23 +851,7 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
           <div className="px-3 sm:px-5 lg:px-6 pt-2 pb-4 max-w-[1640px] mx-auto w-full">
             {children}
           </div>
-          {navigatingHref && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/25 backdrop-blur-[1px] animate-in fade-in duration-100">
-              <div className="w-56 bg-white/95 rounded-2xl shadow-2xl border border-slate-200/80 p-4 flex flex-col items-center justify-center gap-2.5 animate-in zoom-in-95 duration-100">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-                  <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-                </div>
-                <div className="text-center px-1">
-                  <p className="text-sm font-black text-slate-800 truncate max-w-[190px]">
-                    {targetLabel || (lang === 'gu' ? 'લોડ થઈ રહ્યું છે...' : 'Loading...')}
-                  </p>
-                  <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                    {lang === 'gu' ? 'કૃપા કરીને થોડીવાર રાહ જુઓ' : 'Please wait a moment'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+          {navigatingHref && <LoadingModal />}
         </main>
       </div>
 

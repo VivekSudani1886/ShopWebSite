@@ -4,10 +4,7 @@ import { DEFAULT_SHOP_SETTINGS, type ShopSettingsData } from '@/lib/shopSettings
 import type { SerializedOwnerRow } from '@/lib/passwordPolicy';
 
 export function isDummyMode(): boolean {
-  return (
-    process.env.NODE_ENV !== 'production' &&
-    !process.env.DATABASE_URL?.trim()
-  );
+  return !process.env.DATABASE_URL?.trim();
 }
 
 export interface DummyCustomer {

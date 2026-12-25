@@ -32,6 +32,7 @@ import { generateAutoBillNumber } from '@/lib/utils';
 import { getShortWeekday } from '@/lib/dateFormat';
 import { useLanguage } from '@/components/LanguageProvider';
 import { useShopSettings } from '@/components/ShopSettingsProvider';
+import LoginSwitchBorderOverlay from '@/components/LoginSwitchBorderOverlay';
 import { getLocalizedShopField } from '@/lib/shopSettings';
 import {
   customerPortalLoginAction,
@@ -169,6 +170,23 @@ export default function CustomerPortalClient({
   const shop = useShopSettings();
   const isGu = lang === 'gu';
   const router = useRouter();
+  const [showSwitchBorder, setShowSwitchBorder] = useState(false);
+  const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    };
+  }, []);
+
+  const handleAnimatedSwitchToOwner = () => {
+    if (!onSwitchToOwnerLogin || showSwitchBorder) return;
+    setShowSwitchBorder(true);
+    switchTimerRef.current = setTimeout(() => {
+      setShowSwitchBorder(false);
+      onSwitchToOwnerLogin();
+    }, 450);
+  };
 
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
@@ -675,11 +693,23 @@ export default function CustomerPortalClient({
   }
 
   if (!sessionData) {
+    const shopTitle = getLocalizedShopField(shop, isGu ? 'gu' : 'en');
     return (
-      <div className={`min-h-screen flex items-center justify-center px-4 py-10 sm:px-6 font-sans ${isLoginHubMode ? 'bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/60' : 'bg-slate-50'}`}>
-        <div className={`w-full mx-auto ${isLoginHubMode ? 'relative max-w-md bg-white p-7 sm:p-9 rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] space-y-1 animate-in fade-in zoom-in-98 duration-200' : 'max-w-md space-y-4'}`}>
-          {isLoginHubMode ? (
-            <div className="flex justify-end">
+      <div className={`min-h-screen flex items-center justify-center px-4 py-4 sm:px-6 font-sans ${isLoginHubMode ? 'bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/60' : 'bg-slate-50'}`}>
+        <div className="relative w-full max-w-4xl overflow-hidden bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_50px_rgba(15,23,42,0.08)] animate-in fade-in zoom-in-98 duration-200 grid grid-cols-1 md:grid-cols-12">
+          <LoginSwitchBorderOverlay active={showSwitchBorder} />
+          {/* Left Brand & Mode Panel */}
+          <div className="md:col-span-5 bg-gradient-to-br from-slate-50 via-blue-50/50 to-indigo-50/60 p-5 sm:p-6 md:p-7 border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col justify-between gap-4 md:gap-5">
+            <div className={`flex items-center md:hidden ${!isLoginHubMode ? 'justify-between' : 'justify-end'}`}>
+              {!isLoginHubMode && (
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{isGu ? '\u0a95\u0ac7\u0a9f\u0ab2\u0acb\u0a97 \u0aaa\u0ab0 \u0aaa\u0abe\u0a9b\u0abe \u0a9c\u0abe\u0a93' : 'Back to Catalog'}</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={toggleLanguage}
@@ -689,65 +719,99 @@ export default function CustomerPortalClient({
                 <span>{isGu ? 'EN' : '\u0a97\u0ac1\u0a9c'}</span>
               </button>
             </div>
-          ) : (
-            <div className="flex items-center justify-between">
+
+            <div className="flex flex-col items-center text-center my-auto space-y-2.5 md:space-y-3">
+              <Image
+                src={shop.logoUrl || '/logo.png'}
+                alt={shopTitle}
+                width={240}
+                height={88}
+                priority
+                className="h-14 sm:h-16 md:h-20 w-auto object-contain"
+              />
+              <div>
+                <h1 className="text-lg sm:text-xl font-black text-slate-900">{shopTitle}</h1>
+                <p className="mt-0.5 text-[11px] font-bold uppercase tracking-widest text-slate-400">
+                  {isGu ? '\u0a97\u0acd\u0ab0\u0abe\u0ab9\u0a95 \u0ab2\u0ac9\u0a97\u0abf\u0aa8' : 'Customer Sign In'}
+                </p>
+              </div>
+
+              {isLoginHubMode && onSwitchToOwnerLogin ? (
+                <div className="w-full max-w-xs pt-1 md:pt-2">
+                  <div className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs">
+                    <button
+                      type="button"
+                      disabled={showSwitchBorder}
+                      onClick={handleAnimatedSwitchToOwner}
+                      className="rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer disabled:opacity-70"
+                    >
+                      {isGu ? '\u0aae\u0abe\u0ab2\u0abf\u0a95' : 'Owner Login'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-current="page"
+                      className="rounded-xl bg-blue-700 px-3 py-2 text-xs sm:text-sm font-extrabold text-white shadow-sm"
+                    >
+                      {isGu ? '\u0a97\u0acd\u0ab0\u0abe\u0ab9\u0a95' : 'Customer Login'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 max-w-xs">
+                  {isGu
+                    ? 'તમારા બિલ, ખરીદીની વિગત અને પેમેન્ટ હિસ્ટ્રી જોવા માટે મોબાઇલ નંબર અને 4-અંકનો કોડ દાખલ કરો.'
+                    : 'Enter your registered mobile number and 4-digit secret code to view your bills and transaction history.'}
+                </p>
+              )}
+            </div>
+
+            <div className="hidden md:flex items-center justify-center gap-3 pt-2 border-t border-slate-200/70">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs"
+                className="text-xs font-semibold text-slate-500 hover:text-blue-700 transition-colors"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{isGu ? '\u0a95\u0ac7\u0a9f\u0ab2\u0acb\u0a97 \u0aaa\u0ab0 \u0aaa\u0abe\u0a9b\u0abe \u0a9c\u0abe\u0a93' : 'Back to Catalog'}</span>
+                {isGu ? '← સ્ટોર પર પાછા જાઓ' : '← Back to Storefront'}
               </Link>
+              <span className="text-slate-300 text-xs">•</span>
+              <Link
+                href="/privacy-policy"
+                className="text-xs font-semibold text-slate-500 hover:text-blue-700 transition-colors"
+              >
+                {isGu ? 'પ્રાઇવસી પોલિસી' : 'Privacy Policy'}
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Customer Sign In Form Panel */}
+          <div className="md:col-span-7 p-5 sm:p-6 md:p-7 flex flex-col justify-center">
+            <div className="hidden md:flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">
+                  {isGu ? 'ગ્રાહક બિલ અને ખાતાવહી' : 'Customer Bill & Account History'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {isGu
+                    ? 'મોબાઇલ નંબર અને 4-અંકનો કોડ દાખલ કરો'
+                    : 'Sign in with your mobile number & 4-digit PIN'}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={toggleLanguage}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs cursor-pointer"
               >
                 <Globe className="w-3.5 h-3.5 text-slate-500" />
-                <span>{isGu ? 'EN' : '\u0a97\u0ac1\u0a9c\u0ab0\u0abe\u0aa4\u0ac0'}</span>
+                <span>{isGu ? 'EN' : '\u0a97\u0ac1\u0a9c'}</span>
               </button>
             </div>
-          )}
-          <div className={isLoginHubMode ? 'space-y-5' : 'bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5'}>
-            <div className={isLoginHubMode ? 'flex flex-col items-center text-center pb-5 border-b border-slate-100' : 'text-center space-y-1.5'}>
-              <div className="mx-auto inline-flex items-center justify-center bg-white py-1">
-                {isLoginHubMode ? (
-                  <Image src={shop.logoUrl || '/logo.png'} alt={getLocalizedShopField(shop, isGu ? 'gu' : 'en')} width={240} height={88} priority className="h-20 sm:h-22 w-auto object-contain" />
-                ) : (
-                  <img src={shop.logoUrl || '/logo.png'} alt={getLocalizedShopField(shop, isGu ? 'gu' : 'en')} className="h-8 w-auto object-contain" />
-                )}
-              </div>
-              <p className={isLoginHubMode ? "mt-3 text-xs font-bold uppercase tracking-widest text-slate-400" : "text-[11px] font-bold uppercase tracking-wider text-blue-600"}>
-                {isLoginHubMode ? (isGu ? '\u0a97\u0acd\u0ab0\u0abe\u0ab9\u0a95 \u0ab2\u0ac9\u0a97\u0abf\u0aa8' : 'Customer Sign In') : getLocalizedShopField(shop, isGu ? 'gu' : 'en')}
-              </p>
-              <h1 className={isLoginHubMode ? "hidden" : "text-xl font-extrabold text-slate-900"}>
-                {isGu ? 'ગ્રાહક બિલ અને ખાતાવહી' : 'Customer Bill & Account History'}
-              </h1>
-              <p className={isLoginHubMode ? "hidden" : "text-xs text-slate-500"}>
-                {isGu
-                  ? 'તમારા બિલ, ખરીદીની વિગત અને પેમેન્ટ હિસ્ટ્રી જોવા માટે મોબાઇલ નંબર અને 4-અંકનો કોડ દાખલ કરો.'
-                  : 'Enter your registered mobile number and 4-digit secret code to view your bills and transaction history.'}
-              </p>
-            </div>
 
-            {isLoginHubMode && onSwitchToOwnerLogin && (
-              <div className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1.5">
-                <button type="button" onClick={onSwitchToOwnerLogin} className="rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-white hover:text-slate-900">
-                  {isGu ? '\u0aae\u0abe\u0ab2\u0abf\u0a95' : 'Owner Login'}
-                </button>
-                <button type="button" aria-current="page" className="rounded-xl bg-blue-700 px-3 py-2.5 text-sm font-extrabold text-white shadow-sm">
-                  {isGu ? '\u0a97\u0acd\u0ab0\u0abe\u0ab9\u0a95' : 'Customer Login'}
-                </button>
-              </div>
-            )}
-
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} noValidate className="space-y-3.5">
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
                   {isGu ? 'મોબાઇલ નંબર' : 'Mobile Number'}
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
                     inputMode="numeric"
@@ -755,7 +819,7 @@ export default function CustomerPortalClient({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder={isGu ? '10 અંકનો મોબાઇલ નંબર' : '10-digit mobile number'}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-9 pr-3 py-3 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
               </div>
@@ -765,7 +829,7 @@ export default function CustomerPortalClient({
                   {isGu ? '4-અંકનો સિક્રેટ કોડ' : '4-Digit Secret Code'}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     inputMode="numeric"
@@ -774,7 +838,7 @@ export default function CustomerPortalClient({
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-9 pr-3 py-3 text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
               </div>
@@ -786,7 +850,7 @@ export default function CustomerPortalClient({
               )}
 
               {loginSuccess && (
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-xs font-bold text-emerald-800 flex items-center gap-2">
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     {isGu
@@ -799,7 +863,7 @@ export default function CustomerPortalClient({
               <button
                 type="submit"
                 disabled={isSubmitting || loginSuccess || phone.length < 10 || pin.length !== 4}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 py-3.5 text-sm font-bold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 py-2.5 text-sm font-bold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting || loginSuccess ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -851,6 +915,22 @@ export default function CustomerPortalClient({
                   <Link2 className="w-3.5 h-3.5" />
                   <span>{isGu ? 'બિલ લિંક માંગો' : 'Get Bill Link'}</span>
                 </button>
+              </div>
+
+              <div className="flex md:hidden items-center justify-center gap-3 pt-3 border-t border-slate-100">
+                <Link
+                  href="/"
+                  className="text-xs font-semibold text-slate-500 hover:text-blue-700 transition-colors"
+                >
+                  {isGu ? '← સ્ટોર પર પાછા જાઓ' : '← Back to Storefront'}
+                </Link>
+                <span className="text-slate-300 text-xs">•</span>
+                <Link
+                  href="/privacy-policy"
+                  className="text-xs font-semibold text-slate-500 hover:text-blue-700 transition-colors"
+                >
+                  {isGu ? 'પ્રાઇવસી પોલિસી' : 'Privacy Policy'}
+                </Link>
               </div>
             </form>
           </div>
