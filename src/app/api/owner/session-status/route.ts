@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAuthenticatedOwner } from '@/lib/auth';
+import { isDummyMode } from '@/lib/devDummyStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  if (!process.env.DATABASE_URL?.trim()) {
+  if (!isDummyMode() && !process.env.DATABASE_URL?.trim()) {
     return NextResponse.json(
       { authenticated: false },
       { headers: { 'Cache-Control': 'no-store, max-age=0' } }

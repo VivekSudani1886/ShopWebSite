@@ -847,11 +847,15 @@ export default function OwnerShell({ user, children }: OwnerShellProps) {
         </header>
 
         {/* Page Content Body (Extra bottom padding on mobile for fixed bottom bar) */}
-        <main className="flex-1 max-w-full overflow-x-clip lg:overflow-x-visible pb-20 lg:pb-0 relative">
+        <main data-owner-main className="flex-1 max-w-full overflow-x-clip lg:overflow-x-visible pb-20 lg:pb-0 relative">
           <div className="px-3 sm:px-5 lg:px-6 pt-2 pb-4 max-w-[1640px] mx-auto w-full">
             {children}
           </div>
-          {navigatingHref && <LoadingModal />}
+          {navigatingHref && (
+            <div className="[[data-owner-main]:has([data-route-loading])_&]:hidden">
+              <LoadingModal />
+            </div>
+          )}
         </main>
       </div>
 

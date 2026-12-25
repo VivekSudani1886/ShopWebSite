@@ -1,3 +1,5 @@
+import LoadingModal from '@/components/common/LoadingModal';
+
 export default function OwnerLoading() {
-  return null;
+  return <LoadingModal isRouteLoading />;
 }

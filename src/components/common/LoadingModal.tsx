@@ -6,6 +6,7 @@ export interface LoadingModalProps {
   subtitle?: string;
   widthClass?: string;
   backdropClass?: string;
+  isRouteLoading?: boolean;
 }
 
 export default function LoadingModal({
@@ -13,9 +14,11 @@ export default function LoadingModal({
   subtitle = 'Please wait a moment',
   widthClass = 'w-56',
   backdropClass = 'bg-slate-900/30 backdrop-blur-[1px]',
+  isRouteLoading = false,
 }: LoadingModalProps) {
   return (
     <div
+      data-route-loading={isRouteLoading ? 'true' : undefined}
       className={`fixed inset-0 z-[100] flex items-center justify-center px-4 font-sans animate-in fade-in duration-150 ${backdropClass}`}
     >
       <div

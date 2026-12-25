@@ -15,7 +15,7 @@ export default async function OwnerProfitPage() {
   await requireAdmin();
 
   return (
-    <Suspense fallback={<LoadingModal />}>
+    <Suspense fallback={<LoadingModal isRouteLoading />}>
       <ProfitContent />
     </Suspense>
   );
